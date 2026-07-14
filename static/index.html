@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTMIA Test Center</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1>CTMIA Test Center</h1>
+        <p id="updated">Pendiente de comprobacion</p>
+      </div>
+      <div class="actions">
+        <a href="/" class="link-button">Portal</a>
+        <button id="refreshAll" type="button">Comprobar todo</button>
+      </div>
+    </header>
+
+    <section class="metrics" id="metrics"></section>
+    <section class="summary" id="summary"></section>
+    <section class="grid" id="checks"></section>
+  </main>
+
+  <template id="check-template">
+    <article class="card">
+      <div class="card-head">
+        <div>
+          <h2></h2>
+          <p class="topic"></p>
+        </div>
+        <span class="badge"></span>
+      </div>
+      <div class="rows"></div>
+      <div class="card-actions">
+        <button type="button" class="run-one">Probar solo este</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="static/app.js"></script>
+</body>
+</html>

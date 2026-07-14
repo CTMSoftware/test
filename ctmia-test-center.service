@@ -1,0 +1,16 @@
+[Unit]
+Description=CTMIA Test Center
+After=network.target ctmia-auth.service
+
+[Service]
+Type=simple
+WorkingDirectory=/home/ubuntu/.openclaw/workspace/test
+Environment=CTMIA_AUTH_URL=http://127.0.0.1:8098
+Environment=CTMIA_PROJECT_SLUG=test-center
+Environment=CTMIA_PUBLIC_BASE=/
+ExecStart=/usr/bin/python3 /home/ubuntu/.openclaw/workspace/test/app.py --host 127.0.0.1 --port 8100
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

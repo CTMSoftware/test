@@ -1,0 +1,266 @@
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from config import PROJECTS, SERVER_CHECKS, WORKSPACE
+
+
+HTTP_TIMEOUT = 4
+COMMAND_TIMEOUT = 6
+
+
+def run_all() -> dict[str, Any]:
+    started = time.time()
+    checks = [run_target(item) for item in SERVER_CHECKS + PROJECTS]
+    return {
+        "generated_at": utc_now(),
+        "duration_ms": round((time.time() - started) * 1000),
+        "summary": summarize(checks),
+        "server": server_metrics(),
+        "checks": checks,
+    }
+
+
+def run_one(check_id: str) -> dict[str, Any] | None:
+    for item in SERVER_CHECKS + PROJECTS:
+        if item["id"] == check_id:
+            return run_target(item)
+    return None
+
+
+def catalog() -> list[dict[str, Any]]:
+    rows = []
+    for item in SERVER_CHECKS + PROJECTS:
+        rows.append(
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "topic": item.get("topic"),
+                "paths": item.get("paths", []),
+                "urls": item.get("urls", []),
+                "ports": item.get("ports", []),
+                "services": item.get("services", []),
+            }
+        )
+    return rows
+
+
+def run_target(item: dict[str, Any]) -> dict[str, Any]:
+    started = time.time()
+    results: list[dict[str, Any]] = []
+
+    for rel_path in item.get("paths", []):
+        results.append(check_path(rel_path))
+        git_result = check_git(rel_path)
+        if git_result:
+            results.append(git_result)
+
+    for port in item.get("ports", []):
+        results.append(check_port(port["name"], port["host"], int(port["port"])))
+
+    for url in item.get("urls", []):
+        results.append(check_url(url["name"], url["url"]))
+
+    for service in item.get("services", []):
+        results.append(check_service(service))
+
+    status = worst_status([result["status"] for result in results])
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "topic": item.get("topic"),
+        "status": status,
+        "duration_ms": round((time.time() - started) * 1000),
+        "results": results,
+    }
+
+
+def check_path(rel_path: str) -> dict[str, Any]:
+    path = WORKSPACE / rel_path
+    exists = path.exists()
+    return {
+        "kind": "path",
+        "name": rel_path,
+        "status": "ok" if exists else "down",
+        "detail": "existe" if exists else "no existe",
+    }
+
+
+def check_git(rel_path: str) -> dict[str, Any] | None:
+    path = WORKSPACE / rel_path
+    if not (path / ".git").exists():
+        return None
+
+    proc = run_command(["git", "-C", str(path), "status", "--short"])
+    if proc["returncode"] != 0:
+        return {
+            "kind": "git",
+            "name": rel_path,
+            "status": "warn",
+            "detail": proc["stderr"] or proc["stdout"] or "git status fallo",
+        }
+
+    lines = [line for line in proc["stdout"].splitlines() if line.strip()]
+    return {
+        "kind": "git",
+        "name": rel_path,
+        "status": "warn" if lines else "ok",
+        "detail": f"{len(lines)} cambio(s) local(es)" if lines else "limpio",
+        "data": {"changes": lines[:20], "truncated": len(lines) > 20},
+    }
+
+
+def check_port(name: str, host: str, port: int) -> dict[str, Any]:
+    started = time.time()
+    try:
+        with socket.create_connection((host, port), timeout=3):
+            detail = f"{host}:{port} abierto"
+            status = "ok"
+    except OSError as exc:
+        detail = f"{host}:{port} no responde ({exc})"
+        status = "down"
+    return {
+        "kind": "port",
+        "name": name,
+        "status": status,
+        "detail": detail,
+        "duration_ms": round((time.time() - started) * 1000),
+    }
+
+
+def check_url(name: str, url: str) -> dict[str, Any]:
+    started = time.time()
+    request = urllib.request.Request(url, headers={"User-Agent": "ctmia-test-center/1.0"})
+    try:
+        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
+            code = response.getcode()
+            body = response.read(512)
+            status = "ok" if 200 <= code < 400 else "warn"
+            detail = f"HTTP {code}"
+            data = {"sample": body.decode("utf-8", errors="replace")[:160]}
+    except urllib.error.HTTPError as exc:
+        status = "warn" if exc.code < 500 else "down"
+        detail = f"HTTP {exc.code}"
+        data = {}
+    except Exception as exc:
+        status = "down"
+        detail = str(exc)
+        data = {}
+
+    return {
+        "kind": "url",
+        "name": name,
+        "status": status,
+        "detail": detail,
+        "duration_ms": round((time.time() - started) * 1000),
+        "data": data,
+    }
+
+
+def check_service(service: str) -> dict[str, Any]:
+    if not shutil.which("systemctl"):
+        return {"kind": "service", "name": service, "status": "warn", "detail": "systemctl no disponible"}
+
+    proc = run_command(["systemctl", "is-active", service])
+    active = proc["stdout"].strip()
+    return {
+        "kind": "service",
+        "name": service,
+        "status": "ok" if active == "active" else "warn",
+        "detail": active or proc["stderr"] or "sin respuesta",
+    }
+
+
+def server_metrics() -> dict[str, Any]:
+    return {
+        "disk": disk_metrics(),
+        "memory": memory_metrics(),
+        "load": os.getloadavg() if hasattr(os, "getloadavg") else None,
+        "uptime": read_first_line("/proc/uptime"),
+    }
+
+
+def disk_metrics() -> dict[str, Any]:
+    usage = shutil.disk_usage(str(WORKSPACE))
+    return {
+        "total_gb": round(usage.total / 1024**3, 2),
+        "used_gb": round(usage.used / 1024**3, 2),
+        "free_gb": round(usage.free / 1024**3, 2),
+        "used_percent": round(usage.used * 100 / usage.total, 1),
+    }
+
+
+def memory_metrics() -> dict[str, Any]:
+    meminfo: dict[str, int] = {}
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                key, value = line.split(":", 1)
+                meminfo[key] = int(value.strip().split()[0])
+    except OSError:
+        return {}
+
+    total = meminfo.get("MemTotal", 0)
+    available = meminfo.get("MemAvailable", 0)
+    used = max(total - available, 0)
+    return {
+        "total_mb": round(total / 1024),
+        "available_mb": round(available / 1024),
+        "used_mb": round(used / 1024),
+        "used_percent": round(used * 100 / total, 1) if total else None,
+    }
+
+
+def summarize(checks: list[dict[str, Any]]) -> dict[str, int]:
+    summary = {"ok": 0, "warn": 0, "down": 0}
+    for check in checks:
+        summary[check["status"]] = summary.get(check["status"], 0) + 1
+    return summary
+
+
+def worst_status(statuses: list[str]) -> str:
+    if "down" in statuses:
+        return "down"
+    if "warn" in statuses:
+        return "warn"
+    return "ok"
+
+
+def run_command(args: list[str]) -> dict[str, Any]:
+    try:
+        proc = subprocess.run(
+            args,
+            cwd=str(WORKSPACE),
+            text=True,
+            capture_output=True,
+            timeout=COMMAND_TIMEOUT,
+            check=False,
+        )
+        return {"returncode": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
+    except Exception as exc:
+        return {"returncode": 1, "stdout": "", "stderr": str(exc)}
+
+
+def read_first_line(path: str) -> str | None:
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            return handle.readline().strip()
+    except OSError:
+        return None
+
+
+def utc_now() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def to_json(data: Any) -> bytes:
+    return json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
