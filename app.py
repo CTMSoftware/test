@@ -15,6 +15,8 @@ from checks import catalog, run_all, run_one, to_json
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
+VERSION = os.getenv("APP_VERSION", (ROOT / "VERSION").read_text().strip() if (ROOT / "VERSION").exists() else "0.1.0")
+APP_ENV = os.getenv("APP_ENV", "production")
 AUTH_URL = os.getenv("CTMIA_AUTH_URL", "http://127.0.0.1:8098")
 PROJECT_SLUG = os.getenv("CTMIA_PROJECT_SLUG", "test-center")
 PUBLIC_BASE = os.getenv("CTMIA_PUBLIC_BASE", "/")
@@ -31,6 +33,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
         if path == "/api/status":
             return self.send_json(run_all())
+        if path == "/api/version":
+            return self.send_json({"application": "test-center", "version": VERSION, "environment": APP_ENV})
         if path == "/api/projects":
             return self.send_json({"projects": catalog()})
         if path.startswith("/api/check/"):

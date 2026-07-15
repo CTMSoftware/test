@@ -11,6 +11,19 @@ const statusLabels = {
 document.getElementById("refreshAll").addEventListener("click", loadAll);
 
 loadAll();
+loadVersion();
+
+async function loadVersion() {
+  try {
+    const version = await fetchJson("api/version");
+    const badge = document.getElementById("envVersion");
+    if (!badge) return;
+    badge.textContent = `${version.environment === "production" ? "ver." : "DEV ver."}${version.version}`;
+    badge.classList.toggle("dev", version.environment !== "production");
+  } catch {
+    // Version badge is informational; the checks panel should still load.
+  }
+}
 
 async function loadAll() {
   setBusy(true);

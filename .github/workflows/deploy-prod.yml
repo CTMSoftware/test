@@ -1,0 +1,25 @@
+name: Deploy production
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Immutable tag to deploy
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version
+        id: version
+        run: echo "value=${{ github.event.release.tag_name || inputs.version }}" >> "$GITHUB_OUTPUT"
+      - name: Deploy through VPS dispatcher
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.CTMIA_VPS_HOST }}
+          username: ${{ secrets.CTMIA_VPS_USER }}
+          key: ${{ secrets.CTMIA_DEPLOY_KEY }}
+          script: ctmia-deploy test-center prod ${{ steps.version.outputs.value }}
