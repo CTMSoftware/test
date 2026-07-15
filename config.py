@@ -64,6 +64,7 @@ PROJECTS = [
         "id": "bi-importaciones",
         "name": "BI importaciones",
         "topic": "proy-bi-importaciones",
+        "deprecated": True,
         "paths": ["bi_cliente_import_ai", "CTM-BI-20260628", "bi_latest_zip_extract"],
     },
     {
@@ -103,9 +104,17 @@ PROJECTS = [
     },
     {
         "id": "pdf-vectorizer",
-        "name": "PDF Vectorizer",
+        "name": "PDF Content Toolkit",
         "topic": "proy-pdf-vectorizer",
-        "paths": ["pdf-vectorizer-app"],
+        "paths": ["pdf-content-toolkit"],
+        "urls": [
+            {"name": "PROD", "url": "https://135.125.196.124.sslip.io/pdf-vectorizer/"},
+            {"name": "DEV", "url": "https://135.125.196.124.sslip.io/pdf-vectorizer/dev/"},
+        ],
+        "ports": [
+            {"name": "PROD", "host": "127.0.0.1", "port": 8091},
+            {"name": "DEV", "host": "127.0.0.1", "port": 18091},
+        ],
     },
     {
         "id": "dashboard-hotel",

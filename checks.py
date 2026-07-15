@@ -18,9 +18,15 @@ HTTP_TIMEOUT = 4
 COMMAND_TIMEOUT = 6
 
 
+def visible_projects() -> list[dict[str, Any]]:
+    if os.getenv("CTMIA_INCLUDE_DEPRECATED") == "1":
+        return PROJECTS
+    return [item for item in PROJECTS if not item.get("deprecated")]
+
+
 def run_all() -> dict[str, Any]:
     started = time.time()
-    checks = [run_target(item) for item in SERVER_CHECKS + PROJECTS]
+    checks = [run_target(item) for item in SERVER_CHECKS + visible_projects()]
     return {
         "generated_at": utc_now(),
         "duration_ms": round((time.time() - started) * 1000),
@@ -31,7 +37,7 @@ def run_all() -> dict[str, Any]:
 
 
 def run_one(check_id: str) -> dict[str, Any] | None:
-    for item in SERVER_CHECKS + PROJECTS:
+    for item in SERVER_CHECKS + visible_projects():
         if item["id"] == check_id:
             return run_target(item)
     return None
@@ -39,12 +45,13 @@ def run_one(check_id: str) -> dict[str, Any] | None:
 
 def catalog() -> list[dict[str, Any]]:
     rows = []
-    for item in SERVER_CHECKS + PROJECTS:
+    for item in SERVER_CHECKS + visible_projects():
         rows.append(
             {
                 "id": item["id"],
                 "name": item["name"],
                 "topic": item.get("topic"),
+                "deprecated": bool(item.get("deprecated")),
                 "paths": item.get("paths", []),
                 "urls": item.get("urls", []),
                 "ports": item.get("ports", []),
