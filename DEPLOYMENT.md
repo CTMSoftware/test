@@ -11,3 +11,8 @@ Runtime ports:
 
 - PROD: `127.0.0.1:8100`
 - DEV: `127.0.0.1:18100`
+
+Public metadata:
+
+- `GET /api/health`
+- `GET /api/version`

@@ -27,14 +27,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        if path == "/api/health":
+            return self.send_json({"ok": True, "version": VERSION, "environment": APP_ENV})
+        if path == "/api/version":
+            return self.send_json({"application": "test-center", "version": VERSION, "environment": APP_ENV})
         if not self.authorized(path):
             return
         if path == "/":
             return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
         if path == "/api/status":
             return self.send_json(run_all())
-        if path == "/api/version":
-            return self.send_json({"application": "test-center", "version": VERSION, "environment": APP_ENV})
         if path == "/api/projects":
             return self.send_json({"projects": catalog()})
         if path.startswith("/api/check/"):
