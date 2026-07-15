@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-python3 -m py_compile app.py checks.py config.py
+tmp_cache="${TMPDIR:-/tmp}/ctmia-test-center-pycache-$$"
+trap 'rm -rf "$tmp_cache"' EXIT
+PYTHONPYCACHEPREFIX="$tmp_cache" python3 -m py_compile app.py checks.py config.py
 grep -q "/api/version" app.py
 grep -q "/api/health" app.py
 grep -q "/api/server/disk" app.py
