@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 from urllib.request import Request, urlopen
 
-from checks import catalog, run_all, run_one, to_json
+from checks import catalog, disk_detail, load_detail, memory_detail, run_all, run_one, to_json
 
 
 ROOT = Path(__file__).resolve().parent
@@ -37,6 +37,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(STATIC / "index.html", "text/html; charset=utf-8")
         if path == "/api/status":
             return self.send_json(run_all())
+        if path == "/api/server/disk":
+            return self.send_json(disk_detail())
+        if path == "/api/server/memory":
+            return self.send_json(memory_detail())
+        if path == "/api/server/load":
+            return self.send_json(load_detail())
         if path == "/api/projects":
             return self.send_json({"projects": catalog()})
         if path.startswith("/api/check/"):

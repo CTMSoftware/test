@@ -189,6 +189,38 @@ def server_metrics() -> dict[str, Any]:
     }
 
 
+def disk_detail() -> dict[str, Any]:
+    usage = disk_metrics()
+    proc = run_command(["du", "-x", "-B1", "--max-depth=1", str(WORKSPACE)])
+    rows: list[dict[str, Any]] = []
+    for line in proc["stdout"].splitlines():
+        parts = line.split("\t", 1)
+        if len(parts) != 2:
+            continue
+        try:
+            size = int(parts[0])
+        except ValueError:
+            continue
+        path = parts[1]
+        if path == str(WORKSPACE):
+            continue
+        rows.append(
+            {
+                "path": path,
+                "name": Path(path).name or path,
+                "bytes": size,
+                "gb": round(size / 1024**3, 2),
+            }
+        )
+    rows.sort(key=lambda item: item["bytes"], reverse=True)
+    return {
+        "scope": str(WORKSPACE),
+        "usage": usage,
+        "folders": rows[:20],
+        "error": proc["stderr"].strip() if proc["returncode"] != 0 else "",
+    }
+
+
 def disk_metrics() -> dict[str, Any]:
     usage = shutil.disk_usage(str(WORKSPACE))
     return {
@@ -217,6 +249,46 @@ def memory_metrics() -> dict[str, Any]:
         "available_mb": round(available / 1024),
         "used_mb": round(used / 1024),
         "used_percent": round(used * 100 / total, 1) if total else None,
+    }
+
+
+def memory_detail() -> dict[str, Any]:
+    proc = run_command(["ps", "-eo", "pid,comm,%mem,rss,args", "--sort=-rss"])
+    processes: list[dict[str, Any]] = []
+    for line in proc["stdout"].splitlines()[1:]:
+        parts = line.split(None, 4)
+        if len(parts) < 5:
+            continue
+        pid, command, mem_percent, rss, args = parts
+        try:
+            rss_kb = int(rss)
+            mem_value = float(mem_percent)
+        except ValueError:
+            continue
+        processes.append(
+            {
+                "pid": int(pid) if pid.isdigit() else pid,
+                "command": command,
+                "mem_percent": mem_value,
+                "rss_mb": round(rss_kb / 1024, 1),
+                "args": args[:180],
+            }
+        )
+    return {
+        "generated_at": utc_now(),
+        "memory": memory_metrics(),
+        "processes": processes[:5],
+        "error": proc["stderr"].strip() if proc["returncode"] != 0 else "",
+    }
+
+
+def load_detail() -> dict[str, Any]:
+    cpus = os.cpu_count() or 1
+    load = os.getloadavg() if hasattr(os, "getloadavg") else None
+    return {
+        "load": load,
+        "cpus": cpus,
+        "explanation": "Carga media del sistema durante 1, 5 y 15 minutos. Compara tareas esperando CPU/IO frente a CPU disponibles.",
     }
 
 

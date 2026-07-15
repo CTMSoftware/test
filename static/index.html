@@ -22,6 +22,19 @@
 
     <section class="metrics" id="metrics"></section>
     <section class="summary" id="summary"></section>
+    <section class="detail-panel" id="detailPanel" hidden>
+      <div class="detail-head">
+        <div>
+          <h2 id="detailTitle"></h2>
+          <p id="detailMeta"></p>
+        </div>
+        <div class="detail-actions">
+          <button id="detailRefresh" type="button">Actualizar</button>
+          <button id="detailClose" type="button" aria-label="Cerrar detalle">Cerrar</button>
+        </div>
+      </div>
+      <div id="detailBody"></div>
+    </section>
     <section class="grid" id="checks"></section>
   </main>
 
