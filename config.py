@@ -12,6 +12,7 @@ SERVER_CHECKS = [
         "id": "server",
         "name": "Servidor VPS",
         "description": "Infraestructura base de CTMIA/OpenClaw: gateway, APIs locales y servicios de soporte.",
+        "version": "runtime",
         "topic": "proy-openclaw-ctmia",
         "paths": ["."],
         "ports": [
@@ -55,10 +56,14 @@ PROJECTS = [
         "topic": "proy-partes-trabajo",
         "paths": ["partes-trabajo-web"],
         "environments": [
-            {"name": "Local", "url": "http://127.0.0.1:8095/", "version": "monitorizada por puerto 8095"},
+            {"name": "PROD", "url": "https://partes.apponline.es/", "version": "puerto 8095"},
+            {"name": "DEV", "url": "https://partes.apponline.es/dev/", "version": "puerto 18095"},
         ],
-        "urls": [{"name": "Local", "url": "http://127.0.0.1:8095/"}],
-        "ports": [{"name": "App local", "host": "127.0.0.1", "port": 8095}],
+        "urls": [{"name": "PROD local", "url": "http://127.0.0.1:8095/"}],
+        "ports": [
+            {"name": "PROD", "host": "127.0.0.1", "port": 8095},
+            {"name": "DEV", "host": "127.0.0.1", "port": 18095},
+        ],
     },
     {
         "id": "suitedata",
@@ -94,6 +99,14 @@ PROJECTS = [
         "description": "Herramientas OCR para lectura y procesado de albaranes.",
         "topic": "proy-albaran-ocr",
         "paths": ["albaran-ocr"],
+        "environments": [
+            {"name": "PROD", "url": "https://135.125.196.124.sslip.io/albaran-ocr/", "version": "puerto 8102"},
+            {"name": "DEV", "url": "https://135.125.196.124.sslip.io/albaran-ocr/dev/", "version": "puerto 18102"},
+        ],
+        "ports": [
+            {"name": "PROD", "host": "127.0.0.1", "port": 8102},
+            {"name": "DEV", "host": "127.0.0.1", "port": 18102},
+        ],
     },
     {
         "id": "midni-qr",
@@ -115,12 +128,16 @@ PROJECTS = [
             {"name": "QR Libre local", "url": "http://127.0.0.1:8097/"},
         ],
         "environments": [
-            {"name": "miDNI local", "url": "http://127.0.0.1:8092/", "version": "monitorizada por puerto 8092"},
-            {"name": "QR Libre local", "url": "http://127.0.0.1:8097/", "version": "monitorizada por puerto 8097"},
+            {"name": "miDNI PROD", "url": "https://midni.ctmsoftware.ovh/", "version": "puerto 8092"},
+            {"name": "miDNI DEV", "url": "https://135.125.196.124.sslip.io/midni/dev/", "version": "puerto 18092"},
+            {"name": "QR Libre PROD", "url": "https://ctmia.apponline.es/qr-libre/", "version": "puerto 8097"},
+            {"name": "QR Libre DEV", "url": "https://ctmia.apponline.es/qr-libre/dev/", "version": "puerto 18097"},
         ],
         "ports": [
             {"name": "miDNI PWA", "host": "127.0.0.1", "port": 8092},
+            {"name": "miDNI PWA DEV", "host": "127.0.0.1", "port": 18092},
             {"name": "QR Libre", "host": "127.0.0.1", "port": 8097},
+            {"name": "QR Libre DEV", "host": "127.0.0.1", "port": 18097},
         ],
     },
     {
@@ -149,6 +166,37 @@ PROJECTS = [
         "description": "Dashboard operativo hotelero.",
         "topic": "proy-dashboard-hotel",
         "paths": ["hotel-ctm-dashboard"],
+        "environments": [
+            {"name": "PROD", "url": "https://135.125.196.124.sslip.io/dashboard-hotel/", "version": "release estatica"},
+            {"name": "DEV", "url": "https://135.125.196.124.sslip.io/dashboard-hotel/dev/", "version": "release estatica"},
+        ],
+    },
+    {
+        "id": "mnto-hotel",
+        "name": "Mantenimiento hotel",
+        "description": "Aplicacion de mantenimiento hotelero con partes, trabajos y catalogo interno.",
+        "topic": "proy-mnto-hotel",
+        "paths": ["mnto-hotel-web"],
+        "environments": [
+            {"name": "PROD", "url": "https://suitedata.ctmsoftware.es/mnto-hotel/", "version": "puerto 8099"},
+            {"name": "DEV", "url": "https://suitedata.ctmsoftware.es/mnto-hotel/dev/", "version": "puerto 18099"},
+        ],
+        "urls": [{"name": "PROD version", "url": "http://127.0.0.1:8099/api/version"}],
+        "ports": [
+            {"name": "PROD", "host": "127.0.0.1", "port": 8099},
+            {"name": "DEV", "host": "127.0.0.1", "port": 18099},
+        ],
+    },
+    {
+        "id": "openedge-gateway",
+        "name": "OpenEdge Gateway",
+        "description": "Gateway web/documentacion para endpoints OpenEdge publicados en CTMIA.",
+        "topic": "proy-openedge-gateway",
+        "paths": ["ctmia-openclaw-gateway"],
+        "environments": [
+            {"name": "PROD", "url": "https://ctmia.apponline.es/openedge-gateway/", "version": "release estatica"},
+            {"name": "DEV", "url": "https://ctmia.apponline.es/openedge-gateway/dev/", "version": "release estatica"},
+        ],
     },
     {
         "id": "ctmia-auth",
@@ -157,7 +205,8 @@ PROJECTS = [
         "topic": "proy-openclaw-ctmia",
         "paths": ["ctmia-auth"],
         "environments": [
-            {"name": "Local", "url": "http://127.0.0.1:8098/", "version": "monitorizada por puerto 8098"},
+            {"name": "PROD", "url": "https://suitedata.ctmsoftware.es/ctmia-auth/", "version": "puerto 8098"},
+            {"name": "Local", "url": "http://127.0.0.1:8098/", "version": "puerto 8098"},
         ],
         "urls": [{"name": "CTMIA Auth", "url": "http://127.0.0.1:8098/"}],
         "ports": [{"name": "CTMIA Auth", "host": "127.0.0.1", "port": 8098}],
@@ -174,6 +223,38 @@ PROJECTS = [
         "ports": [
             {"name": "OpenClaw Gateway", "host": "127.0.0.1", "port": 18789},
         ],
+    },
+    {
+        "id": "ctmia-infra",
+        "name": "CTMIA Infra",
+        "description": "Repositorio de infraestructura, despliegues, Caddy, servicios y estandar DEV/PROD.",
+        "topic": "proy-openclaw-ctmia",
+        "paths": ["ctmia-infra"],
+    },
+    {
+        "id": "python-tools",
+        "name": "Herramientas Python",
+        "description": "Repositorio auxiliar Python para utilidades CTM/OpenEdge.",
+        "topic": "proy-openclaw-ctmia",
+        "paths": ["PYTHON"],
+    },
+    {
+        "id": "happy-tech-log",
+        "name": "Happy Tech Log",
+        "description": "Aplicacion/log tecnico auxiliar del workspace CTMIA.",
+        "topic": "proy-openclaw-ctmia",
+        "paths": ["happy-tech-log"],
+    },
+    {
+        "id": "skill-panel",
+        "name": "Skill Panel",
+        "description": "Panel local de consulta de skills OpenClaw.",
+        "topic": "proy-openclaw-ctmia",
+        "paths": ["skill-panel"],
+        "environments": [
+            {"name": "PROD", "url": "https://skillpanel.135.125.196.124.sslip.io/", "version": "puerto 8791"},
+        ],
+        "ports": [{"name": "PROD", "host": "127.0.0.1", "port": 8791}],
     },
     {
         "id": "test-center",

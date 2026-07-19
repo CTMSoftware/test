@@ -175,6 +175,14 @@ h2 {
   max-width: 62ch;
 }
 
+.project-meta {
+  font-size: 12px;
+}
+
+.project-meta a {
+  color: var(--accent);
+}
+
 .env-links {
   display: flex;
   flex-wrap: wrap;

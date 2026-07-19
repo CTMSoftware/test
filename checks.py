@@ -62,6 +62,8 @@ def catalog() -> list[dict[str, Any]]:
                 "id": item["id"],
                 "name": item["name"],
                 "description": item.get("description", ""),
+                "version": project_version(item),
+                "repository": project_repository(item),
                 "topic": item.get("topic"),
                 "deprecated": bool(item.get("deprecated")),
                 "paths": item.get("paths", []),
@@ -98,6 +100,8 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
         "id": item["id"],
         "name": item["name"],
         "description": item.get("description", ""),
+        "version": project_version(item),
+        "repository": project_repository(item),
         "topic": item.get("topic"),
         "environments": item.get("environments", []),
         "status": status,
@@ -139,6 +143,55 @@ def check_git(rel_path: str) -> dict[str, Any] | None:
         "detail": f"{len(lines)} cambio(s) local(es)" if lines else "limpio",
         "data": {"changes": lines[:20], "truncated": len(lines) > 20},
     }
+
+
+def project_version(item: dict[str, Any]) -> str:
+    if item.get("version"):
+        return str(item["version"])
+    for rel_path in item.get("paths", []):
+        path = WORKSPACE / rel_path
+        version = read_project_version(path)
+        if version:
+            return version
+    return "sin version registrada"
+
+
+def read_project_version(path: Path) -> str:
+    version_file = path / "VERSION"
+    if version_file.exists():
+        return read_first_line(str(version_file)) or ""
+
+    package_file = path / "package.json"
+    if package_file.exists():
+        try:
+            data = json.loads(package_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return ""
+        if data.get("version"):
+            return str(data["version"])
+
+    pyproject_file = path / "pyproject.toml"
+    if pyproject_file.exists():
+        try:
+            for line in pyproject_file.read_text(encoding="utf-8").splitlines():
+                if line.strip().startswith("version"):
+                    return line.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            return ""
+    return ""
+
+
+def project_repository(item: dict[str, Any]) -> str:
+    if item.get("repository"):
+        return str(item["repository"])
+    for rel_path in item.get("paths", []):
+        path = WORKSPACE / rel_path
+        if not (path / ".git").exists():
+            continue
+        proc = run_command(["git", "-C", str(path), "remote", "get-url", "origin"])
+        if proc["returncode"] == 0 and proc["stdout"].strip():
+            return proc["stdout"].strip()
+    return ""
 
 
 def check_port(name: str, host: str, port: int) -> dict[str, Any]:

@@ -111,6 +111,7 @@ function renderChecks(checks) {
     fragment.querySelector("h2").textContent = check.name;
     fragment.querySelector(".topic").textContent = check.topic ? `Tema: ${check.topic}` : "Sin tema";
     fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
+    fragment.querySelector(".project-meta").innerHTML = renderProjectMeta(check);
     fragment.querySelector(".env-links").innerHTML = renderEnvironmentLinks(check.environments || []);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
@@ -268,6 +269,14 @@ function renderEnvironmentLinks(environments) {
       <span>${escapeHtml(env.version || "")}</span>
     </a>
   `).join("");
+}
+
+function renderProjectMeta(check) {
+  const version = `<span>Version: ${escapeHtml(check.version || "sin version registrada")}</span>`;
+  const repository = check.repository
+    ? `<a href="${escapeAttribute(check.repository)}" target="_blank" rel="noopener noreferrer">Repositorio</a>`
+    : `<span>Repositorio no registrado</span>`;
+  return `${version} · ${repository}`;
 }
 
 function formatGb(value) {

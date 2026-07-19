@@ -1,5 +1,11 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-19 10:08:00 UTC
+- Se completa el catalogo de proyectos: se anaden Mantenimiento hotel, OpenEdge Gateway, CTMIA Infra, Herramientas Python, Happy Tech Log y Skill Panel.
+- Las tarjetas muestran version detectada desde `VERSION`, `package.json` o `pyproject.toml`, y enlace al repositorio Git cuando exista.
+- Se amplian accesos DEV/PROD/local de Partes, miDNI/QR, OCR albaranes, Dashboard hotel, Mantenimiento hotel, OpenEdge Gateway, CTMIA Auth y Test Center.
+- Version DEV preparada: `0.1.3`.
+
 ## 2026-07-19 07:53:00 UTC
 - Se actualiza el catalogo del Test Center: `PDF Content Toolkit` pasa a mostrarse como `Utilidades PDF`, se separa `CTMIA Auth` como proyecto propio y se anaden descripciones y accesos DEV/PROD/local por proyecto.
 - Se consolida en Git el detalle de disco por bloques: proyectos con carpetas/BBDD, sistema con archivos grandes y papelera.
