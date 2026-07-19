@@ -16,6 +16,17 @@ from config import PROJECTS, SERVER_CHECKS, WORKSPACE
 
 HTTP_TIMEOUT = 4
 COMMAND_TIMEOUT = 6
+SYSTEM_SCAN_ROOTS = [
+    Path("/srv/ctmia/test-center/dev"),
+    Path("/var/log"),
+    Path("/tmp"),
+]
+TRASH_ROOTS = [
+    Path.home() / ".local/share/Trash/files",
+    WORKSPACE / ".trash",
+    Path.home() / ".Trash",
+]
+DATABASE_SUFFIXES = {".db", ".sqlite", ".sqlite3", ".sql", ".dump"}
 
 
 def visible_projects() -> list[dict[str, Any]]:
@@ -50,10 +61,12 @@ def catalog() -> list[dict[str, Any]]:
             {
                 "id": item["id"],
                 "name": item["name"],
+                "description": item.get("description", ""),
                 "topic": item.get("topic"),
                 "deprecated": bool(item.get("deprecated")),
                 "paths": item.get("paths", []),
                 "urls": item.get("urls", []),
+                "environments": item.get("environments", []),
                 "ports": item.get("ports", []),
                 "services": item.get("services", []),
             }
@@ -84,7 +97,9 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": item["id"],
         "name": item["name"],
+        "description": item.get("description", ""),
         "topic": item.get("topic"),
+        "environments": item.get("environments", []),
         "status": status,
         "duration_ms": round((time.time() - started) * 1000),
         "results": results,
@@ -198,34 +213,113 @@ def server_metrics() -> dict[str, Any]:
 
 def disk_detail() -> dict[str, Any]:
     usage = disk_metrics()
-    proc = run_command(["du", "-x", "-B1", "--max-depth=1", str(WORKSPACE)])
-    rows: list[dict[str, Any]] = []
-    for line in proc["stdout"].splitlines():
-        parts = line.split("\t", 1)
-        if len(parts) != 2:
-            continue
-        try:
-            size = int(parts[0])
-        except ValueError:
-            continue
-        path = parts[1]
-        if path == str(WORKSPACE):
-            continue
-        rows.append(
-            {
-                "path": path,
-                "name": Path(path).name or path,
-                "bytes": size,
-                "gb": round(size / 1024**3, 2),
-            }
-        )
-    rows.sort(key=lambda item: item["bytes"], reverse=True)
     return {
         "scope": str(WORKSPACE),
         "usage": usage,
-        "folders": rows[:20],
-        "error": proc["stderr"].strip() if proc["returncode"] != 0 else "",
+        "projects": project_disk_blocks(),
+        "system": system_disk_block(),
+        "trash": trash_disk_block(),
     }
+
+
+def project_disk_blocks() -> list[dict[str, Any]]:
+    blocks: list[dict[str, Any]] = []
+    for project in visible_projects():
+        entries = []
+        for rel_path in project.get("paths", []):
+            path = (WORKSPACE / rel_path).resolve()
+            if not path.exists():
+                continue
+            entries.append(
+                {
+                    "name": rel_path,
+                    "path": str(path),
+                    "bytes": path_size(path),
+                    "databases": largest_files(path, DATABASE_SUFFIXES, limit=5),
+                }
+            )
+        if not entries:
+            continue
+        total = sum(item["bytes"] for item in entries)
+        blocks.append(
+            {
+                "id": project["id"],
+                "name": project["name"],
+                "topic": project.get("topic", ""),
+                "bytes": total,
+                "gb": bytes_to_gb(total),
+                "paths": sorted(entries, key=lambda item: item["bytes"], reverse=True),
+            }
+        )
+    blocks.sort(key=lambda item: item["bytes"], reverse=True)
+    return blocks
+
+
+def system_disk_block() -> dict[str, Any]:
+    project_roots = []
+    for project in visible_projects():
+        for rel_path in project.get("paths", []):
+            path = (WORKSPACE / rel_path).resolve()
+            if path.exists():
+                project_roots.append(path)
+    roots = [WORKSPACE, *SYSTEM_SCAN_ROOTS]
+    files: list[dict[str, Any]] = []
+    for root in roots:
+        if root.exists():
+            files.extend(largest_files(root, limit=30, exclude_roots=project_roots))
+    files.sort(key=lambda item: item["bytes"], reverse=True)
+    return {"files": files[:20]}
+
+
+def trash_disk_block() -> dict[str, Any]:
+    entries = []
+    for root in TRASH_ROOTS:
+        if not root.exists():
+            continue
+        size = path_size(root)
+        entries.append({"name": root.name, "path": str(root), "bytes": size, "gb": bytes_to_gb(size)})
+    total = sum(item["bytes"] for item in entries)
+    return {"bytes": total, "gb": bytes_to_gb(total), "entries": sorted(entries, key=lambda item: item["bytes"], reverse=True)}
+
+
+def path_size(path: Path) -> int:
+    proc = run_command(["du", "-x", "-B1", "-s", str(path)])
+    first = proc["stdout"].splitlines()[0] if proc["stdout"].splitlines() else ""
+    try:
+        return int(first.split("\t", 1)[0])
+    except (IndexError, ValueError):
+        return 0
+
+
+def largest_files(
+    root: Path,
+    suffixes: set[str] | None = None,
+    limit: int = 10,
+    exclude_roots: list[Path] | None = None,
+) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    excludes = exclude_roots or []
+    for dirpath, dirnames, filenames in os.walk(root):
+        current = Path(dirpath).resolve()
+        if any(current == excluded or excluded in current.parents for excluded in excludes):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [name for name in dirnames if name not in {".git", "__pycache__", "node_modules", ".venv"}]
+        for filename in filenames:
+            path = current / filename
+            if suffixes and path.suffix.lower() not in suffixes:
+                continue
+            try:
+                stat = path.stat()
+            except OSError:
+                continue
+            rows.append({"name": filename, "path": str(path), "bytes": stat.st_size, "gb": bytes_to_gb(stat.st_size)})
+    rows.sort(key=lambda item: item["bytes"], reverse=True)
+    return rows[:limit]
+
+
+def bytes_to_gb(value: int) -> float:
+    return round(value / 1024**3, 2)
 
 
 def disk_metrics() -> dict[str, Any]:

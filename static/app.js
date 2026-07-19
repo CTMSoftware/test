@@ -110,6 +110,8 @@ function renderChecks(checks) {
     card.classList.add(check.status);
     fragment.querySelector("h2").textContent = check.name;
     fragment.querySelector(".topic").textContent = check.topic ? `Tema: ${check.topic}` : "Sin tema";
+    fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
+    fragment.querySelector(".env-links").innerHTML = renderEnvironmentLinks(check.environments || []);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
@@ -178,23 +180,101 @@ function openStatusFilter(status) {
 
 function renderDiskDetail(data) {
   const usage = data.usage || {};
-  const rows = (data.folders || []).map((folder) => `
-    <tr>
-      <td>${escapeHtml(folder.name)}</td>
-      <td>${escapeHtml(folder.path)}</td>
-      <td class="num">${folder.gb} GB</td>
-    </tr>
+  const projects = (data.projects || []).map(renderProjectDiskBlock).join("");
+  const systemRows = renderFileRows(data.system?.files || []);
+  const trash = data.trash || {};
+  const trashRows = (trash.entries || []).map((entry) => `
+    <tr><td>${escapeHtml(entry.name)}</td><td>${escapeHtml(entry.path)}</td><td class="num">${formatGb(entry.gb)}</td></tr>
   `).join("");
   return `
     <p><strong>${usage.used_percent ?? "-"}%</strong> usado · ${usage.used_gb ?? "-"} GB usados / ${usage.free_gb ?? "-"} GB libres</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Carpeta</th><th>Ruta</th><th>Tamano</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="3">Sin datos.</td></tr>`}</tbody>
-      </table>
-    </div>
-    ${data.error ? `<p class="error">${escapeHtml(data.error)}</p>` : ""}
+    <section class="disk-section">
+      <h3>Proyectos</h3>
+      ${projects || `<p>Sin datos de proyectos.</p>`}
+    </section>
+    <section class="disk-section">
+      <h3>Sistema</h3>
+      <p>Archivos grandes fuera de los proyectos monitorizados.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Archivo</th><th>Ruta</th><th>Tamano</th></tr></thead>
+          <tbody>${systemRows || `<tr><td colspan="3">Sin datos.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </section>
+    <section class="disk-section">
+      <h3>Papelera</h3>
+      <p><strong>${formatGb(trash.gb)}</strong> en papelera.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Origen</th><th>Ruta</th><th>Tamano</th></tr></thead>
+          <tbody>${trashRows || `<tr><td colspan="3">Papelera vacia o no encontrada.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </section>
   `;
+}
+
+function renderProjectDiskBlock(project) {
+  const pathRows = (project.paths || []).map((item) => `
+    <tr>
+      <td>${escapeHtml(item.name)}</td>
+      <td>${escapeHtml(item.path)}</td>
+      <td class="num">${formatGb(item.gb)}</td>
+    </tr>
+    ${renderDatabaseRows(item.databases || [])}
+  `).join("");
+  return `
+    <article class="disk-project">
+      <div class="disk-project-head">
+        <strong>${escapeHtml(project.name)}</strong>
+        <span>${formatGb(project.gb)}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bloque</th><th>Ruta / BBDD detectada</th><th>Tamano</th></tr></thead>
+          <tbody>${pathRows}</tbody>
+        </table>
+      </div>
+    </article>
+  `;
+}
+
+function renderDatabaseRows(files) {
+  return files.map((file) => `
+    <tr class="subrow">
+      <td>BBDD</td>
+      <td>${escapeHtml(file.path)}</td>
+      <td class="num">${formatGb(file.gb)}</td>
+    </tr>
+  `).join("");
+}
+
+function renderFileRows(files) {
+  return files.map((file) => `
+    <tr>
+      <td>${escapeHtml(file.name)}</td>
+      <td>${escapeHtml(file.path)}</td>
+      <td class="num">${formatGb(file.gb)}</td>
+    </tr>
+  `).join("");
+}
+
+function renderEnvironmentLinks(environments) {
+  if (!environments.length) return `<p class="env-empty">Sin acceso DEV/PROD registrado.</p>`;
+  return environments.map((env) => `
+    <a href="${escapeAttribute(env.url)}" target="_blank" rel="noopener noreferrer">
+      <strong>${escapeHtml(env.name)}</strong>
+      <span>${escapeHtml(env.version || "")}</span>
+    </a>
+  `).join("");
+}
+
+function formatGb(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return "-";
+  if (number > 0 && number < 0.01) return "<0.01 GB";
+  return `${number.toFixed(2)} GB`;
 }
 
 function renderMemoryDetail(data) {
@@ -278,4 +358,8 @@ function escapeHtml(value) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function escapeAttribute(value) {
+  return escapeHtml(value).replaceAll("'", "&#039;");
 }
