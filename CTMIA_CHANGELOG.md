@@ -1,5 +1,11 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-20 09:10:00 UTC
+- Se cambia la cabecera del panel a "Acceso central a proyectos y herramientas" y se muestra la regla operativa de superusuario: si ya esta identificado, los proyectos integrados no deben pedir login de nuevo.
+- Se hace visible BI importaciones, se separa QR Libre como proyecto propio y se anade Hoteles gobernanta como proyecto pendiente de runtime/repositorio.
+- Se anaden enlaces GitHub explicitos en el acceso de proyecto, con CTM ERP, CTM Angular y PrestaShop ERP marcados como proyectos especiales de acceso directo al repositorio.
+- Version DEV preparada: `0.1.4`.
+
 ## 2026-07-19 10:08:00 UTC
 - Se completa el catalogo de proyectos: se anaden Mantenimiento hotel, OpenEdge Gateway, CTMIA Infra, Herramientas Python, Happy Tech Log y Skill Panel.
 - Las tarjetas muestran version detectada desde `VERSION`, `package.json` o `pyproject.toml`, y enlace al repositorio Git cuando exista.

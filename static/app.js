@@ -112,7 +112,7 @@ function renderChecks(checks) {
     fragment.querySelector(".topic").textContent = check.topic ? `Tema: ${check.topic}` : "Sin tema";
     fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
     fragment.querySelector(".project-meta").innerHTML = renderProjectMeta(check);
-    fragment.querySelector(".env-links").innerHTML = renderEnvironmentLinks(check.environments || []);
+    fragment.querySelector(".env-links").innerHTML = renderAccessLinks(check);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
@@ -261,21 +261,32 @@ function renderFileRows(files) {
   `).join("");
 }
 
-function renderEnvironmentLinks(environments) {
-  if (!environments.length) return `<p class="env-empty">Sin acceso DEV/PROD registrado.</p>`;
-  return environments.map((env) => `
+function renderAccessLinks(check) {
+  const environments = check.environments || [];
+  const links = environments.map((env) => `
     <a href="${escapeAttribute(env.url)}" target="_blank" rel="noopener noreferrer">
       <strong>${escapeHtml(env.name)}</strong>
       <span>${escapeHtml(env.version || "")}</span>
     </a>
-  `).join("");
+  `);
+  if (check.repository) {
+    links.push(`
+      <a class="repo-link" href="${escapeAttribute(check.repository)}" target="_blank" rel="noopener noreferrer">
+        <strong>GitHub</strong>
+        <span>repositorio asociado</span>
+      </a>
+    `);
+  }
+  if (!links.length) return `<p class="env-empty">Pendiente de registrar acceso DEV/PROD/GitHub.</p>`;
+  const note = check.external_link_only
+    ? `<p class="access-note">Proyecto especial: acceso directo al repositorio GitHub.</p>`
+    : "";
+  return `${links.join("")}${note}`;
 }
 
 function renderProjectMeta(check) {
   const version = `<span>Version: ${escapeHtml(check.version || "sin version registrada")}</span>`;
-  const repository = check.repository
-    ? `<a href="${escapeAttribute(check.repository)}" target="_blank" rel="noopener noreferrer">Repositorio</a>`
-    : `<span>Repositorio no registrado</span>`;
+  const repository = check.repository ? "GitHub registrado" : "GitHub pendiente";
   return `${version} · ${repository}`;
 }
 

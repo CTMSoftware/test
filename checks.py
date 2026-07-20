@@ -64,6 +64,7 @@ def catalog() -> list[dict[str, Any]]:
                 "description": item.get("description", ""),
                 "version": project_version(item),
                 "repository": project_repository(item),
+                "external_link_only": bool(item.get("external_link_only")),
                 "topic": item.get("topic"),
                 "deprecated": bool(item.get("deprecated")),
                 "paths": item.get("paths", []),
@@ -86,6 +87,16 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
         if git_result:
             results.append(git_result)
 
+    for manual in item.get("manual_checks", []):
+        results.append(
+            {
+                "kind": "manual",
+                "name": manual.get("name", "Registro"),
+                "status": manual.get("status", "warn"),
+                "detail": manual.get("detail", ""),
+            }
+        )
+
     for port in item.get("ports", []):
         results.append(check_port(port["name"], port["host"], int(port["port"])))
 
@@ -102,6 +113,7 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
         "description": item.get("description", ""),
         "version": project_version(item),
         "repository": project_repository(item),
+        "external_link_only": bool(item.get("external_link_only")),
         "topic": item.get("topic"),
         "environments": item.get("environments", []),
         "status": status,
