@@ -179,6 +179,26 @@ h2 {
   font-size: 12px;
 }
 
+.dependencies {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.dependency-link {
+  background: #f8fafc;
+  border-color: #c4cfda;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 3px 7px;
+}
+
+.dependency-link:hover {
+  border-color: var(--accent);
+}
+
 .auth-policy {
   color: var(--text);
   font-size: 13px;

@@ -109,13 +109,16 @@ function renderChecks(checks) {
     card.dataset.id = check.id;
     card.classList.add(check.status);
     fragment.querySelector("h2").textContent = check.name;
-    fragment.querySelector(".topic").textContent = check.topic ? `Tema: ${check.topic}` : "Sin tema";
+    fragment.querySelector(".topic").textContent = check.topic ? `Proyecto: ${check.topic}` : "Sin proyecto";
     fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
     fragment.querySelector(".project-meta").innerHTML = renderProjectMeta(check);
     fragment.querySelector(".env-links").innerHTML = renderAccessLinks(check);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
+    fragment.querySelectorAll("[data-dependency]").forEach((button) => {
+      button.addEventListener("click", () => openDependencyDetail(check.id, button.dataset.dependency));
+    });
     root.appendChild(fragment);
   }
 }
@@ -176,6 +179,23 @@ function openStatusFilter(status) {
   document.getElementById("detailBody").innerHTML = checks.length
     ? `<div class="detail-list">${checks.map(renderCheckSummary).join("")}</div>`
     : `<p>No hay elementos con este estado.</p>`;
+  document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function openDependencyDetail(currentId, dependencyId) {
+  const current = findCheck(currentId);
+  const dependency = findCheck(dependencyId);
+  state.activeDetail = `dependency:${currentId}:${dependencyId}`;
+  clearDetailTimer();
+  document.getElementById("detailPanel").hidden = false;
+  document.getElementById("detailTitle").textContent = "Dependencia de proyecto";
+  document.getElementById("detailMeta").textContent = current && dependency
+    ? `${current.name} depende de ${dependency.name}`
+    : "Relacion de dependencia";
+  const checks = [current, dependency].filter(Boolean);
+  document.getElementById("detailBody").innerHTML = checks.length
+    ? `<div class="detail-list">${checks.map(renderCheckSummary).join("")}</div>`
+    : `<p>No hay datos para esta dependencia.</p>`;
   document.getElementById("detailPanel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -290,7 +310,23 @@ function renderProjectMeta(check) {
   const disk = check.disk_usage && Number(check.disk_usage.bytes) > 0
     ? ` · Ocupacion: ${formatGb(check.disk_usage.gb)}`
     : "";
-  return `${version} · ${repository}${disk}`;
+  const dependencies = renderDependencies(check);
+  return `${version} · ${repository}${disk}${dependencies}`;
+}
+
+function renderDependencies(check) {
+  const dependencies = check.depends_on || [];
+  if (!dependencies.length) return "";
+  const buttons = dependencies.map((dependency) => `
+    <button class="dependency-link" type="button" data-dependency="${escapeAttribute(dependency.id)}">
+      Depende de: ${escapeHtml(dependency.name || dependency.id)}
+    </button>
+  `).join("");
+  return `<span class="dependencies">${buttons}</span>`;
+}
+
+function findCheck(id) {
+  return state.checks.find((check) => check.id === id);
 }
 
 function formatGb(value) {

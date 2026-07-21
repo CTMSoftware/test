@@ -240,6 +240,7 @@ PROJECTS = [
         "name": "CTMIA Auth",
         "description": "Servicio central de autenticacion de usuarios y autorizacion por proyecto.",
         "topic": "proy-openclaw-ctmia",
+        "depends_on": [{"id": "server", "name": "Servidor VPS"}],
         "paths": ["ctmia-auth"],
         "repository": "https://github.com/CTMSoftware/ctmia-auth",
         "environments": [
@@ -254,6 +255,7 @@ PROJECTS = [
         "name": "OpenClaw / CTMIA",
         "description": "Herramientas internas OpenClaw, gateway y scripts de administracion CTMIA.",
         "topic": "proy-openclaw-ctmia",
+        "depends_on": [{"id": "server", "name": "Servidor VPS"}],
         "paths": ["ctmia-workspace-tools", "ctmia-openclaw-gateway", "scripts"],
         "repository": "https://github.com/CTMSoftware/ctmia-workspace-tools",
         "urls": [
@@ -268,6 +270,7 @@ PROJECTS = [
         "name": "CTMIA Infra",
         "description": "Repositorio de infraestructura, despliegues, Caddy, servicios y estandar DEV/PROD.",
         "topic": "proy-openclaw-ctmia",
+        "depends_on": [{"id": "server", "name": "Servidor VPS"}],
         "paths": ["ctmia-infra"],
         "repository": "https://github.com/CTMSoftware/ctmia-infra",
     },
@@ -303,6 +306,7 @@ PROJECTS = [
         "name": "CTMIA Test Center",
         "description": "Panel de checks, versionado y detalle de disco del workspace CTMIA.",
         "topic": "proy-test-center",
+        "depends_on": [{"id": "ctmia-auth", "name": "CTMIA Auth"}],
         "paths": ["test"],
         "repository": "https://github.com/CTMSoftware/test",
         "environments": [

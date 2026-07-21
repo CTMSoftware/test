@@ -35,6 +35,19 @@ def visible_projects() -> list[dict[str, Any]]:
     return [item for item in PROJECTS if not item.get("deprecated")]
 
 
+def public_project_fields(item: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": item["id"],
+        "name": item["name"],
+        "description": item.get("description", ""),
+        "version": project_version(item),
+        "repository": project_repository(item),
+        "external_link_only": bool(item.get("external_link_only")),
+        "topic": item.get("topic"),
+        "depends_on": item.get("depends_on", []),
+    }
+
+
 def run_all() -> dict[str, Any]:
     started = time.time()
     checks = [run_target(item) for item in SERVER_CHECKS + visible_projects()]
@@ -57,15 +70,9 @@ def run_one(check_id: str) -> dict[str, Any] | None:
 def catalog() -> list[dict[str, Any]]:
     rows = []
     for item in SERVER_CHECKS + visible_projects():
-        rows.append(
+        row = public_project_fields(item)
+        row.update(
             {
-                "id": item["id"],
-                "name": item["name"],
-                "description": item.get("description", ""),
-                "version": project_version(item),
-                "repository": project_repository(item),
-                "external_link_only": bool(item.get("external_link_only")),
-                "topic": item.get("topic"),
                 "deprecated": bool(item.get("deprecated")),
                 "paths": item.get("paths", []),
                 "urls": item.get("urls", []),
@@ -74,6 +81,7 @@ def catalog() -> list[dict[str, Any]]:
                 "services": item.get("services", []),
             }
         )
+        rows.append(row)
     return rows
 
 
@@ -119,20 +127,17 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
         results.append(check_service(service))
 
     status = worst_status([result["status"] for result in results])
-    return {
-        "id": item["id"],
-        "name": item["name"],
-        "description": item.get("description", ""),
-        "version": project_version(item),
-        "repository": project_repository(item),
-        "external_link_only": bool(item.get("external_link_only")),
-        "topic": item.get("topic"),
-        "environments": item.get("environments", []),
-        "disk_usage": disk_usage,
-        "status": status,
-        "duration_ms": round((time.time() - started) * 1000),
-        "results": results,
-    }
+    payload = public_project_fields(item)
+    payload.update(
+        {
+            "environments": item.get("environments", []),
+            "disk_usage": disk_usage,
+            "status": status,
+            "duration_ms": round((time.time() - started) * 1000),
+            "results": results,
+        }
+    )
+    return payload
 
 
 def project_disk_usage(item: dict[str, Any]) -> dict[str, Any]:
