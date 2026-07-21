@@ -1,5 +1,8 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-21 16:18:00 UTC
+- Se anade en cada tarjeta el boton `Pedir informe`: solicita que revisar, crea una peticion autorizada con el estado completo de la tarjeta y la lanza hacia el chat Telegram configurado.
+
 ## 2026-07-21 15:58:00 UTC
 - Se fuerza `safe.directory` en cada ejecucion Git del Test Center para evitar `dubious ownership` aunque el servicio use otro usuario/HOME.
 

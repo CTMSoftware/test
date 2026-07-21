@@ -61,6 +61,17 @@ async function fetchJson(url) {
   return response.json();
 }
 
+async function postJson(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
 function render(data) {
   document.getElementById("updated").textContent = `Ultima comprobacion: ${formatDate(data.generated_at)}`;
   renderMetrics(data.server);
@@ -116,6 +127,7 @@ function renderChecks(checks) {
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
+    fragment.querySelector(".request-report").addEventListener("click", () => requestCardReport(check.id));
     fragment.querySelectorAll("[data-dependency]").forEach((button) => {
       button.addEventListener("click", () => openDependencyDetail(check.id, button.dataset.dependency));
     });
@@ -155,6 +167,31 @@ async function openDetail(type, options = {}) {
     body.innerHTML = renderLoadDetail(data);
   }
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function requestCardReport(id) {
+  const check = findCheck(id);
+  const request = window.prompt(`Que quieres que mire en ${check?.name || "esta tarjeta"}?`);
+  if (!request || request.trim().length < 10) return;
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const button = card?.querySelector(".request-report");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Solicitando...";
+  }
+  try {
+    const data = await postJson("api/card-report", { id, request: request.trim() });
+    window.alert(data.delivered
+      ? "Solicitud enviada. El informe llegara por Telegram."
+      : "Solicitud registrada. Queda pendiente de procesar por el agente.");
+  } catch (error) {
+    window.alert(error.message || "No se ha podido crear la solicitud.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Pedir informe";
+    }
+  }
 }
 
 function closeDetail() {

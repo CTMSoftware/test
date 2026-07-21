@@ -4,6 +4,9 @@ import argparse
 import json
 import mimetypes
 import os
+import subprocess
+import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from http.cookies import SimpleCookie
 from pathlib import Path
@@ -20,6 +23,9 @@ APP_ENV = os.getenv("APP_ENV", "production")
 AUTH_URL = os.getenv("CTMIA_AUTH_URL", "http://127.0.0.1:8098")
 PROJECT_SLUG = os.getenv("CTMIA_PROJECT_SLUG", "test-center")
 PUBLIC_BASE = os.getenv("CTMIA_PUBLIC_BASE", "/")
+CARD_REPORT_QUEUE = Path(os.getenv("CTMIA_CARD_REPORT_QUEUE", "/var/tmp/ctmia-test-center-card-requests.jsonl"))
+CARD_REPORT_REPLY_TO = os.getenv("CTMIA_CARD_REPORT_REPLY_TO", "telegram:315422232")
+CARD_REPORT_AGENT_ENABLED = os.getenv("CTMIA_CARD_REPORT_AGENT_ENABLED", "1") == "1"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,7 +62,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_static(rel)
         return self.send_json({"error": "no encontrado"}, status=404)
 
+    def do_POST(self) -> None:
+        path = urlparse(self.path).path
+        auth = self.authorization_context()
+        if not auth:
+            return
+        if path == "/api/card-report":
+            payload = self.read_json()
+            return self.create_card_report(payload, auth)
+        return self.send_json({"error": "no encontrado"}, status=404)
+
     def authorized(self, path: str) -> bool:
+        return bool(self.authorization_context(path))
+
+    def authorization_context(self, path: str = "/api/") -> dict | None:
         token = self.session_token()
         if not token:
             return self.reject_unauthorized(path)
@@ -66,10 +85,44 @@ class Handler(BaseHTTPRequestHandler):
             with urlopen(request, timeout=4) as response:
                 data = json.loads(response.read().decode("utf-8") or "{}")
             if data.get("ok") and data.get("authorized"):
-                return True
+                return data
         except Exception:
             pass
         return self.reject_unauthorized(path)
+
+    def create_card_report(self, payload: dict, auth: dict) -> None:
+        check_id = str(payload.get("id") or "").strip()
+        request_text = str(payload.get("request") or "").strip()
+        if len(request_text) < 10:
+            return self.send_json({"ok": False, "error": "Indica que quieres que mire con mas detalle."}, status=400)
+        if len(request_text) > 1200:
+            return self.send_json({"ok": False, "error": "Peticion demasiado larga."}, status=400)
+
+        check = run_one(check_id)
+        if not check:
+            return self.send_json({"ok": False, "error": "Tarjeta no encontrada."}, status=404)
+
+        record = {
+            "id": uuid.uuid4().hex,
+            "created_at": int(time.time()),
+            "reply_to": CARD_REPORT_REPLY_TO,
+            "user": auth.get("user") or {},
+            "project": auth.get("project") or {},
+            "request": request_text,
+            "card": card_report_payload(check),
+        }
+        append_card_report(record)
+        delivered = launch_card_report_agent(record)
+        return self.send_json({"ok": True, "request_id": record["id"], "delivered": delivered})
+
+    def read_json(self) -> dict:
+        length = int(self.headers.get("Content-Length") or "0")
+        if length <= 0 or length > 20000:
+            return {}
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8") or "{}")
+        except json.JSONDecodeError:
+            return {}
 
     def session_token(self) -> str:
         cookie = SimpleCookie(self.headers.get("Cookie") or "")
@@ -124,6 +177,87 @@ def main() -> None:
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"CTMIA Test Center en http://{args.host}:{args.port}/")
     httpd.serve_forever()
+
+
+def card_report_payload(check: dict) -> dict:
+    return {
+        "id": check["id"],
+        "name": check["name"],
+        "status": check["status"],
+        "project": check.get("topic") or "",
+        "description": check.get("description") or "",
+        "version": check.get("version") or "",
+        "repository": check.get("repository") or "",
+        "disk_usage": check.get("disk_usage") or {},
+        "depends_on": check.get("depends_on") or [],
+        "environments": check.get("environments") or [],
+        "results": check.get("results") or [],
+    }
+
+
+def append_card_report(record: dict) -> None:
+    CARD_REPORT_QUEUE.parent.mkdir(parents=True, exist_ok=True)
+    with CARD_REPORT_QUEUE.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    CARD_REPORT_QUEUE.chmod(0o600)
+
+
+def launch_card_report_agent(record: dict) -> bool:
+    if not CARD_REPORT_AGENT_ENABLED:
+        return False
+    message = format_card_report_agent_message(record)
+    command = [
+        "sudo",
+        "-u",
+        "ubuntu",
+        "openclaw",
+        "agent",
+        "--session-key",
+        "agent:main:telegram:direct:315422232",
+        "--channel",
+        "telegram",
+        "--reply-channel",
+        "telegram",
+        "--reply-to",
+        CARD_REPORT_REPLY_TO,
+        "--deliver",
+        "--thinking",
+        "low",
+        "--message",
+        message,
+    ]
+    try:
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def format_card_report_agent_message(record: dict) -> str:
+    card = record["card"]
+    results = "\n".join(
+        f"- {item.get('name')}: {item.get('status')} · {item.get('kind')} · {item.get('detail', '')}"
+        for item in card.get("results", [])[:30]
+    )
+    user = record.get("user") or {}
+    disk = card.get("disk_usage") or {}
+    return f"""Solicitud autorizada desde CTMIA Test Center.
+
+Usuario: {user.get('name') or user.get('email') or 'usuario autorizado'}
+Tarjeta: {card.get('name')} ({card.get('id')})
+Estado: {card.get('status')}
+Proyecto: {card.get('project')}
+Version: {card.get('version')}
+Repositorio: {card.get('repository') or 'sin repositorio'}
+Ocupacion: {disk.get('gb', 0)} GB
+
+El usuario pide:
+{record.get('request')}
+
+Resultados actuales:
+{results or '- Sin resultados'}
+
+Responde en Telegram al usuario con un informe corto: que se ve, que conviene mirar y si hace falta autorizacion adicional antes de tocar servicios, produccion o datos."""
 
 
 if __name__ == "__main__":
