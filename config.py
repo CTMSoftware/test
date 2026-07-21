@@ -216,13 +216,23 @@ PROJECTS = [
     {
         "id": "gobernanta-hotel",
         "name": "Hoteles gobernanta",
-        "description": "Proyecto previsto para operativa de gobernanta de hotel; pendiente de repositorio/runtime definitivos.",
+        "description": "Aplicacion web para operativa de gobernanta hotelera.",
         "topic": "proy-hoteles-gobernanta",
-        "paths": [],
-        "environments": [],
-        "manual_checks": [
-            {"name": "Proyecto", "status": "warn", "detail": "pendiente de registrar repositorio, DEV y PROD"},
+        "paths": ["gobernanta-hotel-web"],
+        "repository": "https://github.com/CTMSoftware/gobernanta-hotel-web",
+        "environments": [
+            {"name": "PROD", "url": "https://suitedata.ctmsoftware.es/gobernanta/", "version": "puerto 8118"},
+            {"name": "DEV", "url": "https://suitedata.ctmsoftware.es/gobernanta/dev/", "version": "puerto 18118"},
         ],
+        "urls": [
+            {"name": "PROD version", "url": "http://127.0.0.1:8118/api/version"},
+            {"name": "DEV version", "url": "http://127.0.0.1:18118/api/version"},
+        ],
+        "ports": [
+            {"name": "PROD", "host": "127.0.0.1", "port": 8118},
+            {"name": "DEV", "host": "127.0.0.1", "port": 18118},
+        ],
+        "services": ["gobernanta-hotel", "gobernanta-hotel-dev"],
     },
     {
         "id": "openedge-gateway",
