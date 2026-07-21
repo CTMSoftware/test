@@ -1,5 +1,8 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-21 15:25:00 UTC
+- Se muestra la ocupacion en disco por proyecto en la informacion de cada tarjeta y como fila de check dentro del detalle del proyecto.
+
 ## 2026-07-20 09:10:00 UTC
 - Se cambia la cabecera del panel a "Acceso central a proyectos y herramientas" y se muestra la regla operativa de superusuario: si ya esta identificado, los proyectos integrados no deben pedir login de nuevo.
 - Se hace visible BI importaciones, se separa QR Libre como proyecto propio y se anade Hoteles gobernanta como proyecto pendiente de runtime/repositorio.

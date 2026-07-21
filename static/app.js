@@ -287,7 +287,10 @@ function renderAccessLinks(check) {
 function renderProjectMeta(check) {
   const version = `<span>Version: ${escapeHtml(check.version || "sin version registrada")}</span>`;
   const repository = check.repository ? "GitHub registrado" : "GitHub pendiente";
-  return `${version} · ${repository}`;
+  const disk = check.disk_usage && Number(check.disk_usage.bytes) > 0
+    ? ` · Ocupacion: ${formatGb(check.disk_usage.gb)}`
+    : "";
+  return `${version} · ${repository}${disk}`;
 }
 
 function formatGb(value) {

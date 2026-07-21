@@ -80,12 +80,24 @@ def catalog() -> list[dict[str, Any]]:
 def run_target(item: dict[str, Any]) -> dict[str, Any]:
     started = time.time()
     results: list[dict[str, Any]] = []
+    disk_usage = project_disk_usage(item)
 
     for rel_path in item.get("paths", []):
         results.append(check_path(rel_path))
         git_result = check_git(rel_path)
         if git_result:
             results.append(git_result)
+
+    if disk_usage["bytes"] > 0:
+        results.append(
+            {
+                "kind": "disk",
+                "name": "Ocupacion en disco",
+                "status": "ok",
+                "detail": f'{disk_usage["gb"]:.2f} GB',
+                "data": disk_usage,
+            }
+        )
 
     for manual in item.get("manual_checks", []):
         results.append(
@@ -116,10 +128,23 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
         "external_link_only": bool(item.get("external_link_only")),
         "topic": item.get("topic"),
         "environments": item.get("environments", []),
+        "disk_usage": disk_usage,
         "status": status,
         "duration_ms": round((time.time() - started) * 1000),
         "results": results,
     }
+
+
+def project_disk_usage(item: dict[str, Any]) -> dict[str, Any]:
+    entries = []
+    for rel_path in item.get("paths", []):
+        path = (WORKSPACE / rel_path).resolve()
+        if not path.exists():
+            continue
+        size = path_size(path)
+        entries.append({"name": rel_path, "path": str(path), "bytes": size, "gb": bytes_to_gb(size)})
+    total = sum(entry["bytes"] for entry in entries)
+    return {"bytes": total, "gb": bytes_to_gb(total), "paths": entries}
 
 
 def check_path(rel_path: str) -> dict[str, Any]:
