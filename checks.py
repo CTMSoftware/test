@@ -168,7 +168,7 @@ def check_git(rel_path: str) -> dict[str, Any] | None:
     if not (path / ".git").exists():
         return None
 
-    proc = run_command(["git", "-C", str(path), "status", "--short"])
+    proc = run_git(path, ["status", "--short"])
     if proc["returncode"] != 0:
         return {
             "kind": "git",
@@ -230,10 +230,15 @@ def project_repository(item: dict[str, Any]) -> str:
         path = WORKSPACE / rel_path
         if not (path / ".git").exists():
             continue
-        proc = run_command(["git", "-C", str(path), "remote", "get-url", "origin"])
+        proc = run_git(path, ["remote", "get-url", "origin"])
         if proc["returncode"] == 0 and proc["stdout"].strip():
             return proc["stdout"].strip()
     return ""
+
+
+def run_git(path: Path, args: list[str]) -> dict[str, Any]:
+    repo = str(path.resolve())
+    return run_command(["git", "-c", f"safe.directory={repo}", "-C", repo, *args])
 
 
 def check_port(name: str, host: str, port: int) -> dict[str, Any]:

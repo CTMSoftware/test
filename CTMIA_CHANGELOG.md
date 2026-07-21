@@ -1,5 +1,8 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-21 15:58:00 UTC
+- Se fuerza `safe.directory` en cada ejecucion Git del Test Center para evitar `dubious ownership` aunque el servicio use otro usuario/HOME.
+
 ## 2026-07-21 15:45:00 UTC
 - Se renombra `Tema` a `Proyecto` en las tarjetas, se muestran dependencias pulsables y el detalle filtra al proyecto actual junto con el proyecto del que depende.
 - Se registran los repositorios del workspace como `safe.directory` para eliminar los avisos Git de `dubious ownership` en los checks.
