@@ -255,6 +255,7 @@ PROJECTS = [
         "repository": "https://github.com/CTMSoftware/ctmia-auth",
         "environments": [
             {"name": "PROD", "url": "https://suitedata.ctmsoftware.es/ctmia-auth/", "version": "puerto 8098"},
+            {"name": "DEV", "url": "https://suitedata.ctmsoftware.es/ctmia-auth/dev/", "version": "desarrollo"},
             {"name": "Local", "url": "http://127.0.0.1:8098/", "version": "puerto 8098"},
         ],
         "urls": [{"name": "CTMIA Auth", "url": "http://127.0.0.1:8098/"}],
@@ -313,8 +314,8 @@ PROJECTS = [
     },
     {
         "id": "test-center",
-        "name": "CTMIA Test Center",
-        "description": "Panel de checks, versionado y detalle de disco del workspace CTMIA.",
+        "name": "Panel de control central",
+        "description": "Panel central de proyectos CTMIA: accesos DEV/PROD, checks, versionado y detalle de disco.",
         "topic": "proy-test-center",
         "depends_on": [{"id": "ctmia-auth", "name": "CTMIA Auth"}],
         "paths": ["test"],

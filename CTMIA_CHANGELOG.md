@@ -1,5 +1,12 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-22 06:03:00 UTC
+- Se cambia el nombre publico de `CTMIA Test Center` a `Panel de control central CTMIA`, manteniendo `test-center` como identificador interno.
+- Se actualiza la tarjeta propia del panel con descripcion orientada a catalogo central DEV/PROD, checks y versionado.
+- Se anade acceso DEV registrado a `CTMIA Auth`.
+- Se actualizan textos internos de servicio, despliegue e informes para usar el nuevo nombre publico.
+- Version DEV preparada: `0.1.5`.
+
 ## 2026-07-21 16:18:00 UTC
 - Se anade en cada tarjeta el boton `Pedir informe`: solicita que revisar, crea una peticion autorizada con el estado completo de la tarjeta y la lanza hacia el chat Telegram configurado.
 

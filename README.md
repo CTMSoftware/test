@@ -1,6 +1,8 @@
-# CTMIA Test Center
+# Panel de control central CTMIA
 
-Panel para comprobar estado del servidor y proyectos CTMIA.
+Panel para comprobar estado del servidor y proyectos CTMIA. Internamente sigue
+siendo el proyecto `test-center`, pero el nombre publico es Panel de control
+central.
 
 ## Uso rapido
 

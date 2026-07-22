@@ -1,4 +1,4 @@
-# CTMIA Test Center deployment
+# Panel de control central CTMIA deployment
 
 Standard CTMIA flow:
 

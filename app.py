@@ -175,7 +175,7 @@ def main() -> None:
     args = parser.parse_args()
 
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"CTMIA Test Center en http://{args.host}:{args.port}/")
+    print(f"Panel de control central CTMIA en http://{args.host}:{args.port}/")
     httpd.serve_forever()
 
 
@@ -241,7 +241,7 @@ def format_card_report_agent_message(record: dict) -> str:
     )
     user = record.get("user") or {}
     disk = card.get("disk_usage") or {}
-    return f"""Solicitud autorizada desde CTMIA Test Center.
+    return f"""Solicitud autorizada desde Panel de control central CTMIA.
 
 Usuario: {user.get('name') or user.get('email') or 'usuario autorizado'}
 Tarjeta: {card.get('name')} ({card.get('id')})
