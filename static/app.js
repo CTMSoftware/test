@@ -127,7 +127,9 @@ function renderChecks(checks) {
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
-    fragment.querySelector(".request-report").addEventListener("click", () => requestCardReport(check.id));
+    fragment.querySelector(".request-report").addEventListener("click", () => toggleReportPanel(check.id));
+    fragment.querySelector(".report-panel").addEventListener("submit", (event) => requestCardReport(event, check.id));
+    fragment.querySelector(".report-cancel").addEventListener("click", () => closeReportPanel(check.id));
     fragment.querySelectorAll("[data-dependency]").forEach((button) => {
       button.addEventListener("click", () => openDependencyDetail(check.id, button.dataset.dependency));
     });
@@ -169,28 +171,54 @@ async function openDetail(type, options = {}) {
   panel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function requestCardReport(id) {
-  const check = findCheck(id);
-  const request = window.prompt(`Que quieres que mire en ${check?.name || "esta tarjeta"}?`);
-  if (!request || request.trim().length < 10) return;
+function toggleReportPanel(id) {
   const card = document.querySelector(`[data-id="${id}"]`);
+  const panel = card?.querySelector(".report-panel");
+  const textarea = card?.querySelector(".report-request");
+  if (!panel || !textarea) return;
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) textarea.focus();
+}
+
+function closeReportPanel(id) {
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const panel = card?.querySelector(".report-panel");
+  const textarea = card?.querySelector(".report-request");
+  if (!panel || !textarea) return;
+  panel.hidden = true;
+  textarea.value = "";
+}
+
+async function requestCardReport(event, id) {
+  event.preventDefault();
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const textarea = card?.querySelector(".report-request");
+  const request = textarea?.value.trim() || "";
+  if (request.length < 10) {
+    textarea?.focus();
+    return;
+  }
   const button = card?.querySelector(".request-report");
+  const submit = card?.querySelector(".report-submit");
   if (button) {
     button.disabled = true;
     button.textContent = "Solicitando...";
   }
+  if (submit) submit.disabled = true;
   try {
-    const data = await postJson("api/card-report", { id, request: request.trim() });
+    const data = await postJson("api/card-report", { id, request });
     window.alert(data.delivered
       ? "Solicitud enviada. El informe llegara por Telegram."
       : "Solicitud registrada. Queda pendiente de procesar por el agente.");
+    closeReportPanel(id);
   } catch (error) {
     window.alert(error.message || "No se ha podido crear la solicitud.");
   } finally {
     if (button) {
       button.disabled = false;
-      button.textContent = "Pedir informe";
+      button.textContent = "Petición IA";
     }
+    if (submit) submit.disabled = false;
   }
 }
 

@@ -52,10 +52,22 @@
       </div>
       <div class="env-links"></div>
       <div class="rows"></div>
-      <div class="card-actions">
-        <button type="button" class="run-one">Probar solo este</button>
-        <button type="button" class="request-report">Pedir informe</button>
-      </div>
+      <footer class="card-footer">
+        <div class="card-actions">
+          <button type="button" class="run-one">Probar</button>
+          <button type="button" class="request-report">Petición IA</button>
+        </div>
+        <form class="report-panel" hidden>
+          <label>
+            <span>Petición IA</span>
+            <textarea class="report-request" rows="5" minlength="10" placeholder="Escribe que quieres revisar en esta tarjeta"></textarea>
+          </label>
+          <div class="report-actions">
+            <button type="submit" class="report-submit">Enviar</button>
+            <button type="button" class="report-cancel">Cancelar</button>
+          </div>
+        </form>
+      </footer>
     </article>
   </template>
 

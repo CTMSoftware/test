@@ -143,6 +143,9 @@ p {
 
 .card {
   padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
 }
 
 .card.loading {
@@ -316,16 +319,61 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.card-actions {
+.card-footer {
+  border-top: 1px solid #eef2f6;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.card-actions,
+.report-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
 }
 
-.card-actions button {
+.card-actions button,
+.report-actions button {
   background: white;
   color: var(--accent);
+}
+
+.report-panel {
+  margin-top: 10px;
+}
+
+.report-panel label,
+.report-panel textarea {
+  display: block;
+  width: 100%;
+}
+
+.report-panel span {
+  color: var(--muted);
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.report-panel textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.4;
+  min-height: 118px;
+  padding: 9px 10px;
+  resize: vertical;
+}
+
+.report-panel textarea:focus {
+  border-color: var(--accent);
+  outline: 2px solid #dbe7ff;
+}
+
+.report-actions {
+  margin-top: 8px;
 }
 
 .detail-panel {

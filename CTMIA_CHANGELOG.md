@@ -1,5 +1,10 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-23 07:05:00 UTC
+- En tarjetas de proyectos, los botones pasan al footer y quedan como `Probar` y `Petición IA`.
+- `Petición IA` despliega un textarea inline para redactar la solicitud sin abrir prompt del navegador.
+- Version DEV preparada: `0.1.6`.
+
 ## 2026-07-22 06:03:00 UTC
 - Se cambia el nombre publico de `CTMIA Test Center` a `Panel de control central CTMIA`, manteniendo `test-center` como identificador interno.
 - Se actualiza la tarjeta propia del panel con descripcion orientada a catalogo central DEV/PROD, checks y versionado.
