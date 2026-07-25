@@ -115,10 +115,12 @@ function renderChecks(checks) {
   const template = document.getElementById("check-template");
   root.innerHTML = "";
   for (const check of checks) {
+    const collapsed = check.status === "ok";
     const fragment = template.content.cloneNode(true);
     const card = fragment.querySelector(".card");
     card.dataset.id = check.id;
     card.classList.add(check.status);
+    card.classList.toggle("collapsed", collapsed);
     fragment.querySelector("h2").textContent = check.name;
     fragment.querySelector(".topic").textContent = check.topic ? `Proyecto: ${check.topic}` : "Sin proyecto";
     fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
@@ -126,6 +128,9 @@ function renderChecks(checks) {
     fragment.querySelector(".env-links").innerHTML = renderAccessLinks(check);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
+    const toggle = fragment.querySelector(".toggle-card");
+    setCardToggleLabel(toggle, collapsed);
+    toggle.addEventListener("click", () => toggleCard(check.id));
     fragment.querySelector(".run-one").addEventListener("click", () => runOne(check.id));
     fragment.querySelector(".request-report").addEventListener("click", () => toggleReportPanel(check.id));
     fragment.querySelector(".report-panel").addEventListener("submit", (event) => requestCardReport(event, check.id));
@@ -135,6 +140,21 @@ function renderChecks(checks) {
     });
     root.appendChild(fragment);
   }
+}
+
+function toggleCard(id) {
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const toggle = card?.querySelector(".toggle-card");
+  if (!card || !toggle) return;
+  const collapsed = !card.classList.contains("collapsed");
+  card.classList.toggle("collapsed", collapsed);
+  setCardToggleLabel(toggle, collapsed);
+}
+
+function setCardToggleLabel(button, collapsed) {
+  if (!button) return;
+  button.textContent = collapsed ? "Desplegar" : "Plegar";
+  button.setAttribute("aria-expanded", String(!collapsed));
 }
 
 async function openDetail(type, options = {}) {
@@ -216,7 +236,7 @@ async function requestCardReport(event, id) {
   } finally {
     if (button) {
       button.disabled = false;
-      button.textContent = "Petición IA";
+      button.textContent = "Reportar incidencia";
     }
     if (submit) submit.disabled = false;
   }
@@ -443,15 +463,53 @@ function renderCheckSummary(check) {
 }
 
 function renderResult(result) {
+  const diagnostic = renderDiagnostic(result);
   return `
     <div class="row ${result.status}">
       <span class="dot"></span>
       <div>
         <strong>${escapeHtml(result.name)}</strong>
         <small>${escapeHtml(result.kind)} · ${escapeHtml(result.detail || "")}</small>
+        ${diagnostic}
       </div>
     </div>
   `;
+}
+
+function renderDiagnostic(result) {
+  if (result.status === "ok") return "";
+  const reason = diagnosticReason(result);
+  const action = diagnosticAction(result);
+  return `
+    <p class="diagnostic">
+      <strong>Motivo probable:</strong> ${escapeHtml(reason)}
+      <span><strong>Accion:</strong> ${escapeHtml(action)}</span>
+    </p>
+  `;
+}
+
+function diagnosticReason(result) {
+  const detail = String(result.detail || "").trim();
+  if (result.kind === "service") return `el servicio esta en estado ${detail || "no activo"}.`;
+  if (result.kind === "git") return detail.includes("cambio")
+    ? "hay cambios locales pendientes de revisar o versionar."
+    : `Git ha devuelto: ${detail || "estado no limpio"}.`;
+  if (result.kind === "url") return detail
+    ? `la URL responde con ${detail}, fuera del rango esperado.`
+    : "la URL no responde correctamente.";
+  if (result.kind === "port") return detail
+    ? `el puerto monitorizado no esta disponible: ${detail}.`
+    : "el puerto monitorizado no esta abierto.";
+  if (result.kind === "path") return "la ruta esperada no existe en el servidor.";
+  return detail || "la comprobacion no esta en estado OK.";
+}
+
+function diagnosticAction(result) {
+  if (result.kind === "git") return "Reporta la incidencia para revisar los cambios antes de publicar o limpiar.";
+  if (result.kind === "service") return "Reporta la incidencia para revisar logs y decidir si reiniciar el servicio.";
+  if (result.kind === "url" || result.kind === "port") return "Reporta la incidencia para comprobar conectividad, servicio y logs.";
+  if (result.kind === "path") return "Reporta la incidencia para localizar el despliegue o restaurar la ruta.";
+  return "Reporta la incidencia para buscar causa y solucion.";
 }
 
 function summarize(checks) {

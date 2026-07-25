@@ -148,6 +148,20 @@ p {
   min-height: 100%;
 }
 
+.card.collapsed .description,
+.card.collapsed .project-meta,
+.card.collapsed .env-links,
+.card.collapsed .rows,
+.card.collapsed .request-report {
+  display: none;
+}
+
+.card.collapsed .card-head {
+  border-bottom: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
 .card.loading {
   opacity: 0.7;
 }
@@ -323,6 +337,24 @@ h2 {
   border-top: 1px solid #eef2f6;
   margin-top: auto;
   padding-top: 12px;
+}
+
+.diagnostic {
+  border-left: 3px solid var(--warn);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+  margin-top: 6px;
+  padding-left: 8px;
+}
+
+.row.down .diagnostic {
+  border-left-color: var(--down);
+}
+
+.diagnostic span {
+  display: block;
+  margin-top: 2px;
 }
 
 .card-actions,

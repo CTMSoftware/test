@@ -5,6 +5,11 @@
 - `Petición IA` despliega un textarea inline para redactar la solicitud sin abrir prompt del navegador.
 - Version DEV preparada: `0.1.6`.
 
+## 2026-07-25 07:55:00 UTC
+- Se muestran plegadas por defecto las tarjetas en estado OK.
+- Las tarjetas con aviso o error quedan desplegadas para ver motivo, accion y reporte de incidencia.
+- Version produccion preparada: `0.1.7`.
+
 ## 2026-07-22 06:03:00 UTC
 - Se cambia el nombre publico de `CTMIA Test Center` a `Panel de control central CTMIA`, manteniendo `test-center` como identificador interno.
 - Se actualiza la tarjeta propia del panel con descripcion orientada a catalogo central DEV/PROD, checks y versionado.
