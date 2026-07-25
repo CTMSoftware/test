@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CTMIA Test Center</title>
+  <title>Panel de control central CTMIA</title>
   <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
       <div>
-        <h1>CTMIA Test Center</h1>
+        <h1>Panel de control central CTMIA</h1>
         <p id="updated">Pendiente de comprobacion</p>
+        <p class="auth-policy">Superusuario activo: si ya estas identificado, los proyectos integrados no deben pedirte login de nuevo.</p>
       </div>
       <div class="actions">
+        <span id="envVersion" class="env-version">ver.</span>
         <a href="/" class="link-button">Portal</a>
         <button id="refreshAll" type="button">Comprobar todo</button>
       </div>
@@ -21,6 +23,19 @@
 
     <section class="metrics" id="metrics"></section>
     <section class="summary" id="summary"></section>
+    <section class="detail-panel" id="detailPanel" hidden>
+      <div class="detail-head">
+        <div>
+          <h2 id="detailTitle"></h2>
+          <p id="detailMeta"></p>
+        </div>
+        <div class="detail-actions">
+          <button id="detailRefresh" type="button">Actualizar</button>
+          <button id="detailClose" type="button" aria-label="Cerrar detalle">Cerrar</button>
+        </div>
+      </div>
+      <div id="detailBody"></div>
+    </section>
     <section class="grid" id="checks"></section>
   </main>
 
@@ -30,13 +45,30 @@
         <div>
           <h2></h2>
           <p class="topic"></p>
+          <p class="description"></p>
+          <p class="project-meta"></p>
         </div>
         <span class="badge"></span>
       </div>
+      <div class="env-links"></div>
       <div class="rows"></div>
-      <div class="card-actions">
-        <button type="button" class="run-one">Probar solo este</button>
-      </div>
+      <footer class="card-footer">
+        <div class="card-actions">
+          <button type="button" class="toggle-card" aria-expanded="true">Plegar</button>
+          <button type="button" class="run-one">Probar</button>
+          <button type="button" class="request-report">Reportar incidencia</button>
+        </div>
+        <form class="report-panel" hidden>
+          <label>
+            <span>Reportar incidencia</span>
+            <textarea class="report-request" rows="5" minlength="10" placeholder="Escribe que quieres revisar en esta tarjeta"></textarea>
+          </label>
+          <div class="report-actions">
+            <button type="submit" class="report-submit">Enviar</button>
+            <button type="button" class="report-cancel">Cancelar</button>
+          </div>
+        </form>
+      </footer>
     </article>
   </template>
 

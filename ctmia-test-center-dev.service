@@ -1,0 +1,17 @@
+[Unit]
+Description=Panel de control central CTMIA DEV
+After=network.target ctmia-auth.service
+
+[Service]
+Type=simple
+WorkingDirectory=/srv/ctmia/test-center/dev/current
+Environment=CTMIA_AUTH_URL=http://127.0.0.1:8098
+Environment=CTMIA_PROJECT_SLUG=test-center
+Environment=CTMIA_PUBLIC_BASE=/
+Environment=APP_ENV=development
+ExecStart=/usr/bin/python3 /srv/ctmia/test-center/dev/current/app.py --host 127.0.0.1 --port 18100
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

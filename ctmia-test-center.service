@@ -1,5 +1,5 @@
 [Unit]
-Description=CTMIA Test Center
+Description=Panel de control central CTMIA
 After=network.target ctmia-auth.service
 
 [Service]
