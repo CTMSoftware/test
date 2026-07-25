@@ -1,5 +1,11 @@
 # CTMIA_CHANGELOG
 
+## 2026-07-25 08:35:00 UTC
+- Se anade contexto semanal por tarjeta desde `maintenance/context-monitor`.
+- La tarjeta `Servidor VPS` muestra el resumen general semanal.
+- Se anaden acciones para solicitar contexto al instante o enviar instrucciones al agente.
+- Version DEV preparada: `0.1.8`.
+
 ## 2026-07-23 07:05:00 UTC
 - En tarjetas de proyectos, los botones pasan al footer y quedan como `Probar` y `Petición IA`.
 - `Petición IA` despliega un textarea inline para redactar la solicitud sin abrir prompt del navegador.

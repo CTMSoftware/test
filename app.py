@@ -24,6 +24,7 @@ AUTH_URL = os.getenv("CTMIA_AUTH_URL", "http://127.0.0.1:8098")
 PROJECT_SLUG = os.getenv("CTMIA_PROJECT_SLUG", "test-center")
 PUBLIC_BASE = os.getenv("CTMIA_PUBLIC_BASE", "/")
 CARD_REPORT_QUEUE = Path(os.getenv("CTMIA_CARD_REPORT_QUEUE", "/var/tmp/ctmia-test-center-card-requests.jsonl"))
+CONTEXT_REQUEST_QUEUE = Path(os.getenv("CTMIA_CONTEXT_REQUEST_QUEUE", "/var/tmp/ctmia-test-center-context-requests.jsonl"))
 CARD_REPORT_REPLY_TO = os.getenv("CTMIA_CARD_REPORT_REPLY_TO", "telegram:315422232")
 CARD_REPORT_AGENT_ENABLED = os.getenv("CTMIA_CARD_REPORT_AGENT_ENABLED", "1") == "1"
 
@@ -70,6 +71,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/card-report":
             payload = self.read_json()
             return self.create_card_report(payload, auth)
+        if path == "/api/context-request":
+            payload = self.read_json()
+            return self.create_context_request(payload, auth)
         return self.send_json({"error": "no encontrado"}, status=404)
 
     def authorized(self, path: str) -> bool:
@@ -113,6 +117,36 @@ class Handler(BaseHTTPRequestHandler):
         }
         append_card_report(record)
         delivered = launch_card_report_agent(record)
+        return self.send_json({"ok": True, "request_id": record["id"], "delivered": delivered})
+
+    def create_context_request(self, payload: dict, auth: dict) -> None:
+        check_id = str(payload.get("id") or "").strip()
+        request_text = str(payload.get("request") or "").strip()
+        mode = str(payload.get("mode") or "now").strip()
+        if mode not in {"now", "instructions"}:
+            mode = "now"
+        if mode == "instructions" and len(request_text) < 10:
+            return self.send_json({"ok": False, "error": "Indica las instrucciones para el contexto."}, status=400)
+        if len(request_text) > 1200:
+            return self.send_json({"ok": False, "error": "Peticion demasiado larga."}, status=400)
+
+        check = run_one(check_id)
+        if not check:
+            return self.send_json({"ok": False, "error": "Tarjeta no encontrada."}, status=404)
+
+        record = {
+            "id": uuid.uuid4().hex,
+            "created_at": int(time.time()),
+            "reply_to": CARD_REPORT_REPLY_TO,
+            "user": auth.get("user") or {},
+            "project": auth.get("project") or {},
+            "mode": mode,
+            "request": request_text,
+            "card": card_report_payload(check),
+            "weekly_context": check.get("weekly_context") or {},
+        }
+        append_jsonl(CONTEXT_REQUEST_QUEUE, record)
+        delivered = launch_context_agent(record)
         return self.send_json({"ok": True, "request_id": record["id"], "delivered": delivered})
 
     def read_json(self) -> dict:
@@ -196,16 +230,51 @@ def card_report_payload(check: dict) -> dict:
 
 
 def append_card_report(record: dict) -> None:
-    CARD_REPORT_QUEUE.parent.mkdir(parents=True, exist_ok=True)
-    with CARD_REPORT_QUEUE.open("a", encoding="utf-8") as handle:
+    append_jsonl(CARD_REPORT_QUEUE, record)
+
+
+def append_jsonl(path: Path, record: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-    CARD_REPORT_QUEUE.chmod(0o600)
+    path.chmod(0o600)
 
 
 def launch_card_report_agent(record: dict) -> bool:
     if not CARD_REPORT_AGENT_ENABLED:
         return False
     message = format_card_report_agent_message(record)
+    command = [
+        "sudo",
+        "-u",
+        "ubuntu",
+        "openclaw",
+        "agent",
+        "--session-key",
+        "agent:main:telegram:direct:315422232",
+        "--channel",
+        "telegram",
+        "--reply-channel",
+        "telegram",
+        "--reply-to",
+        CARD_REPORT_REPLY_TO,
+        "--deliver",
+        "--thinking",
+        "low",
+        "--message",
+        message,
+    ]
+    try:
+        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def launch_context_agent(record: dict) -> bool:
+    if not CARD_REPORT_AGENT_ENABLED:
+        return False
+    message = format_context_agent_message(record)
     command = [
         "sudo",
         "-u",
@@ -258,6 +327,28 @@ Resultados actuales:
 {results or '- Sin resultados'}
 
 Responde en Telegram al usuario con un informe corto: que se ve, que conviene mirar y si hace falta autorizacion adicional antes de tocar servicios, produccion o datos."""
+
+
+def format_context_agent_message(record: dict) -> str:
+    card = record["card"]
+    user = record.get("user") or {}
+    context = record.get("weekly_context") or {}
+    mode = record.get("mode")
+    action = "generar/solicitar contexto semanal ahora" if mode == "now" else "aplicar instrucciones al contexto semanal"
+    return f"""Solicitud autorizada desde Panel de control central CTMIA.
+
+Usuario: {user.get('name') or user.get('email') or 'usuario autorizado'}
+Tarjeta: {card.get('name')} ({card.get('id')})
+Proyecto: {card.get('project')}
+Accion solicitada: {action}
+
+Contexto semanal actual en panel:
+{json.dumps(context, ensure_ascii=False, indent=2)}
+
+Instrucciones del usuario:
+{record.get('request') or 'Solicitar medicion/contexto semanal en este instante.'}
+
+Responde en Telegram al usuario con informe corto. Si hace falta lanzar medicion real, usa el monitor de contexto semanal existente y no toques servicios, produccion ni datos sin autorizacion adicional."""
 
 
 if __name__ == "__main__":

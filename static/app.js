@@ -126,6 +126,7 @@ function renderChecks(checks) {
     fragment.querySelector(".description").textContent = check.description || "Sin descripcion";
     fragment.querySelector(".project-meta").innerHTML = renderProjectMeta(check);
     fragment.querySelector(".env-links").innerHTML = renderAccessLinks(check);
+    fragment.querySelector(".weekly-context").innerHTML = renderWeeklyContext(check);
     fragment.querySelector(".badge").textContent = statusLabels[check.status] || check.status;
     fragment.querySelector(".rows").innerHTML = check.results.map(renderResult).join("");
     const toggle = fragment.querySelector(".toggle-card");
@@ -135,6 +136,10 @@ function renderChecks(checks) {
     fragment.querySelector(".request-report").addEventListener("click", () => toggleReportPanel(check.id));
     fragment.querySelector(".report-panel").addEventListener("submit", (event) => requestCardReport(event, check.id));
     fragment.querySelector(".report-cancel").addEventListener("click", () => closeReportPanel(check.id));
+    fragment.querySelector(".context-panel").addEventListener("submit", (event) => requestWeeklyContext(event, check.id, "instructions"));
+    fragment.querySelector(".context-now").addEventListener("click", () => requestWeeklyContextNow(check.id));
+    fragment.querySelector(".context-cancel").addEventListener("click", () => closeContextPanel(check.id));
+    fragment.querySelector(".context-instructions")?.addEventListener("click", () => toggleContextPanel(check.id));
     fragment.querySelectorAll("[data-dependency]").forEach((button) => {
       button.addEventListener("click", () => openDependencyDetail(check.id, button.dataset.dependency));
     });
@@ -207,6 +212,65 @@ function closeReportPanel(id) {
   if (!panel || !textarea) return;
   panel.hidden = true;
   textarea.value = "";
+}
+
+function toggleContextPanel(id) {
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const panel = card?.querySelector(".context-panel");
+  const textarea = card?.querySelector(".context-request");
+  if (!panel || !textarea) return;
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) textarea.focus();
+}
+
+function closeContextPanel(id) {
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const panel = card?.querySelector(".context-panel");
+  const textarea = card?.querySelector(".context-request");
+  if (!panel || !textarea) return;
+  panel.hidden = true;
+  textarea.value = "";
+}
+
+async function requestWeeklyContextNow(id) {
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const button = card?.querySelector(".context-now");
+  if (button) button.disabled = true;
+  try {
+    const data = await postJson("api/context-request", { id, mode: "now" });
+    window.alert(data.delivered
+      ? "Solicitud enviada. El contexto llegara por Telegram."
+      : "Solicitud registrada. Queda pendiente de procesar por el agente.");
+    closeContextPanel(id);
+  } catch (error) {
+    window.alert(error.message || "No se ha podido solicitar el contexto.");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function requestWeeklyContext(event, id, mode) {
+  event.preventDefault();
+  const card = document.querySelector(`[data-id="${id}"]`);
+  const textarea = card?.querySelector(".context-request");
+  const request = textarea?.value.trim() || "";
+  if (request.length < 10) {
+    textarea?.focus();
+    return;
+  }
+  const submit = card?.querySelector(".context-submit");
+  if (submit) submit.disabled = true;
+  try {
+    const data = await postJson("api/context-request", { id, mode, request });
+    window.alert(data.delivered
+      ? "Instrucciones enviadas. La respuesta llegara por Telegram."
+      : "Instrucciones registradas. Quedan pendientes de procesar por el agente.");
+    closeContextPanel(id);
+  } catch (error) {
+    window.alert(error.message || "No se han podido enviar las instrucciones.");
+  } finally {
+    if (submit) submit.disabled = false;
+  }
 }
 
 async function requestCardReport(event, id) {
@@ -459,6 +523,26 @@ function renderCheckSummary(check) {
       <span>${escapeHtml(statusLabels[check.status] || check.status)}</span>
       <div>${check.results.map(renderResult).join("")}</div>
     </article>
+  `;
+}
+
+function renderWeeklyContext(check) {
+  const context = check.weekly_context || {};
+  const lines = Array.isArray(context.lines) ? context.lines : [];
+  const status = context.status ? `<p><strong>${escapeHtml(context.status)}</strong></p>` : "";
+  const usage = context.usage ? `<p>${escapeHtml(context.usage)}</p>` : "";
+  const measured = context.measured_at ? `<p>Medicion: ${escapeHtml(context.measured_at)} Europe/Madrid</p>` : "";
+  const body = context.available
+    ? `${usage}${status}${lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")}${measured}`
+    : `<p>${escapeHtml(context.reason || "Sin contexto semanal registrado.")}</p>`;
+  return `
+    <div class="weekly-context-box">
+      <div class="weekly-context-head">
+        <strong>${escapeHtml(context.title || "Contexto semanal")}</strong>
+        <button type="button" class="context-instructions">Instrucciones</button>
+      </div>
+      ${body}
+    </div>
   `;
 }
 

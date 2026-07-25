@@ -51,6 +51,7 @@
         <span class="badge"></span>
       </div>
       <div class="env-links"></div>
+      <section class="weekly-context"></section>
       <div class="rows"></div>
       <footer class="card-footer">
         <div class="card-actions">
@@ -66,6 +67,17 @@
           <div class="report-actions">
             <button type="submit" class="report-submit">Enviar</button>
             <button type="button" class="report-cancel">Cancelar</button>
+          </div>
+        </form>
+        <form class="context-panel" hidden>
+          <label>
+            <span>Instrucciones para contexto semanal</span>
+            <textarea class="context-request" rows="4" minlength="10" placeholder="Indica que contexto necesitas o que instrucciones debe seguir"></textarea>
+          </label>
+          <div class="context-actions">
+            <button type="button" class="context-now">Solicitar ahora</button>
+            <button type="submit" class="context-submit">Enviar instrucciones</button>
+            <button type="button" class="context-cancel">Cancelar</button>
           </div>
         </form>
       </footer>

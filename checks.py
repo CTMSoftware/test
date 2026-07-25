@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from config import PROJECTS, SERVER_CHECKS, WORKSPACE
+from context_monitor import weekly_context_for
 
 
 HTTP_TIMEOUT = 4
@@ -134,6 +135,7 @@ def run_target(item: dict[str, Any]) -> dict[str, Any]:
             "disk_usage": disk_usage,
             "status": status,
             "duration_ms": round((time.time() - started) * 1000),
+            "weekly_context": weekly_context_for(item),
             "results": results,
         }
     )

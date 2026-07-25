@@ -151,6 +151,7 @@ p {
 .card.collapsed .description,
 .card.collapsed .project-meta,
 .card.collapsed .env-links,
+.card.collapsed .weekly-context,
 .card.collapsed .rows,
 .card.collapsed .request-report {
   display: none;
@@ -339,6 +340,36 @@ h2 {
   padding-top: 12px;
 }
 
+.weekly-context-box {
+  background: #f8fafc;
+  border: 1px solid #d9e0e7;
+  border-radius: 8px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+}
+
+.weekly-context-head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.weekly-context-head button {
+  background: white;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 5px 8px;
+}
+
+.weekly-context-box p {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 3px 0 0;
+}
+
 .diagnostic {
   border-left: 3px solid var(--warn);
   color: var(--text);
@@ -358,29 +389,35 @@ h2 {
 }
 
 .card-actions,
-.report-actions {
+.report-actions,
+.context-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
 .card-actions button,
-.report-actions button {
+.report-actions button,
+.context-actions button {
   background: white;
   color: var(--accent);
 }
 
-.report-panel {
+.report-panel,
+.context-panel {
   margin-top: 10px;
 }
 
 .report-panel label,
-.report-panel textarea {
+.report-panel textarea,
+.context-panel label,
+.context-panel textarea {
   display: block;
   width: 100%;
 }
 
-.report-panel span {
+.report-panel span,
+.context-panel span {
   color: var(--muted);
   display: block;
   font-size: 12px;
@@ -388,7 +425,8 @@ h2 {
   margin-bottom: 5px;
 }
 
-.report-panel textarea {
+.report-panel textarea,
+.context-panel textarea {
   border: 1px solid var(--line);
   border-radius: 6px;
   color: var(--text);
@@ -399,12 +437,14 @@ h2 {
   resize: vertical;
 }
 
-.report-panel textarea:focus {
+.report-panel textarea:focus,
+.context-panel textarea:focus {
   border-color: var(--accent);
   outline: 2px solid #dbe7ff;
 }
 
-.report-actions {
+.report-actions,
+.context-actions {
   margin-top: 8px;
 }
 
